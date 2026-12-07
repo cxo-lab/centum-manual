@@ -45,7 +45,9 @@
   .sec-tab{padding:14px 22px;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .18s;font-family:inherit;background:none;border-top:none;border-left:none;border-right:none;}
   .sec-tab.on{color:var(--navy);border-bottom-color:var(--navy);font-weight:600;}
   .sec-tab:hover:not(.on){color:var(--text);}
-  .month-tabs-row{display:flex;gap:4px;padding:10px 0;flex-wrap:wrap;}
+  .month-tabs-wrap{display:flex;flex-direction:column;gap:2px;padding:6px 0;}
+  .month-tabs-row{display:flex;gap:4px;padding:2px 0;flex-wrap:wrap;align-items:center;}
+  .year-label{font-size:11px;font-weight:700;color:var(--navy);min-width:36px;margin-right:2px;}
   .month-tab{padding:5px 11px;border-radius:6px;font-size:11px;border:1px solid var(--border);background:#f7f8fb;color:var(--muted);cursor:pointer;transition:all .18s;font-family:inherit;min-width:40px;}
   .month-tab.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600;}
   .month-tab:hover:not(.on){border-color:var(--blue);color:var(--navy);}
@@ -157,19 +159,9 @@
       <button class="sec-tab" onclick="selSection(this,'uni')">통합과진료실</button>
       <button class="sec-tab" onclick="selSection(this,'exp')">환자경험</button>
     </div>
-    <div class="month-tabs-row">
-      <button class="month-tab" onclick="selMonth(this,'1월')">1월</button>
-      <button class="month-tab" onclick="selMonth(this,'2월')">2월</button>
-      <button class="month-tab" onclick="selMonth(this,'3월')">3월</button>
-      <button class="month-tab" onclick="selMonth(this,'4월')">4월</button>
-      <button class="month-tab on" onclick="selMonth(this,'5월')">5월</button>
-      <button class="month-tab" onclick="selMonth(this,'6월')">6월</button>
-      <button class="month-tab" onclick="selMonth(this,'7월')">7월</button>
-      <button class="month-tab" onclick="selMonth(this,'8월')">8월</button>
-      <button class="month-tab" onclick="selMonth(this,'9월')">9월</button>
-      <button class="month-tab" onclick="selMonth(this,'10월')">10월</button>
-      <button class="month-tab" onclick="selMonth(this,'11월')">11월</button>
-      <button class="month-tab" onclick="selMonth(this,'12월')">12월</button>
+    <div class="month-tabs-wrap">
+      <div class="month-tabs-row"><span class="year-label">2026</span><button class="month-tab" data-year="2026" onclick="selMonth(this,'1월')">1월</button><button class="month-tab" data-year="2026" onclick="selMonth(this,'2월')">2월</button><button class="month-tab" data-year="2026" onclick="selMonth(this,'3월')">3월</button><button class="month-tab" data-year="2026" onclick="selMonth(this,'4월')">4월</button><button class="month-tab" data-year="2026" onclick="selMonth(this,'5월')">5월</button><button class="month-tab" data-year="2026" onclick="selMonth(this,'6월')">6월</button><button class="month-tab" data-year="2026" onclick="selMonth(this,'7월')">7월</button><button class="month-tab" data-year="2026" onclick="selMonth(this,'8월')">8월</button><button class="month-tab" data-year="2026" onclick="selMonth(this,'9월')">9월</button><button class="month-tab" data-year="2026" onclick="selMonth(this,'10월')">10월</button><button class="month-tab" data-year="2026" onclick="selMonth(this,'11월')">11월</button><button class="month-tab" data-year="2026" onclick="selMonth(this,'12월')">12월</button></div>
+      <div class="month-tabs-row"><span class="year-label">2027</span><button class="month-tab" data-year="2027" onclick="selMonth(this,'1월')">1월</button><button class="month-tab" data-year="2027" onclick="selMonth(this,'2월')">2월</button><button class="month-tab" data-year="2027" onclick="selMonth(this,'3월')">3월</button><button class="month-tab" data-year="2027" onclick="selMonth(this,'4월')">4월</button><button class="month-tab" data-year="2027" onclick="selMonth(this,'5월')">5월</button><button class="month-tab" data-year="2027" onclick="selMonth(this,'6월')">6월</button><button class="month-tab" data-year="2027" onclick="selMonth(this,'7월')">7월</button><button class="month-tab" data-year="2027" onclick="selMonth(this,'8월')">8월</button><button class="month-tab" data-year="2027" onclick="selMonth(this,'9월')">9월</button><button class="month-tab" data-year="2027" onclick="selMonth(this,'10월')">10월</button><button class="month-tab" data-year="2027" onclick="selMonth(this,'11월')">11월</button><button class="month-tab" data-year="2027" onclick="selMonth(this,'12월')">12월</button></div>
     </div>
   </div>
 </div>
@@ -482,20 +474,67 @@ function calculateAllDerivedValues() {
   });
 }
 
-// 데이터가 있는 가장 최근 월 찾기 (고객지원실 기준)
-function getLatestMonth() {
-  const ORDER=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
-  let latest=null;
-  ORDER.forEach(m=>{
-    const has=['wait','keep','review','comp','cs','drop'].some(k=>OPS[k]&&OPS[k][m]!==undefined&&OPS[k][m]!==null);
-    if(has) latest=m;
-  });
-  return latest||'1월';
+// 데이터가 있는 가장 최근 연·월 찾기 (고객지원실 기준)
+function getLatestYM() {
+  let best = null;
+  if (RAW && RAW.ops) {
+    Object.values(RAW.ops).forEach(obj => Object.keys(obj || {}).forEach(key => {
+      const mm = String(key).match(/^(\d+)-(\d+)월$/);
+      if (mm) { const v = Number(mm[1]) * 100 + Number(mm[2]); if (!best || v > best) best = v; }
+    }));
+  }
+  if (!best) {
+    const ORDER=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+    ORDER.forEach((m, i) => {
+      const has = ['wait','keep','review','comp','cs','drop'].some(k => DEFAULTS[0][k] && DEFAULTS[0][k][m] !== undefined);
+      if (has) best = 2026 * 100 + i + 1;
+    });
+  }
+  if (!best) return { y: 2026, m: '1월' };
+  return { y: Math.floor(best / 100), m: (best % 100) + '월' };
 }
 function goLatestMonth() {
-  const m=getLatestMonth();
-  const btn=Array.from(document.querySelectorAll('.month-tab')).find(b=>b.textContent===m);
-  if(btn) selMonth(btn,m);
+  const { y, m } = getLatestYM();
+  const btn = Array.from(document.querySelectorAll('.month-tab')).find(b => b.dataset.year == y && b.textContent === m);
+  if (btn) selMonth(btn, m);
+}
+
+// 시트 원본 데이터 (모든 연도)
+let RAW = null;
+
+// "2026-1월" → "1월" (curYear 기준)
+function stripYear(obj) {
+  const result = {};
+  Object.keys(obj || {}).forEach(key => {
+    const match = String(key).match(/^(\d+)-(.+)$/);
+    if (match && Number(match[1]) === curYear) result[match[2]] = obj[key];
+  });
+  return result;
+}
+
+// 현재 연도(curYear) 데이터로 OPS/EXP/CLINIC/UNI 재구성
+function applyYear() {
+  [OPS, EXP, CLINIC, UNI].forEach((obj, i) => {
+    Object.keys(obj).forEach(k => {
+      obj[k] = (curYear === 2026 && DEFAULTS[i][k]) ? { ...DEFAULTS[i][k] } : {};
+    });
+  });
+  if (RAW) {
+    [['ops', OPS], ['exp', EXP], ['clinic', CLINIC], ['uni', UNI]].forEach(([key, obj]) => {
+      if (!RAW[key]) return;
+      Object.keys(RAW[key]).forEach(k => {
+        if (obj[k]) obj[k] = { ...obj[k], ...stripYear(RAW[key][k]) };
+      });
+    });
+  }
+  calculateAllDerivedValues();
+}
+
+function renderAllCharts() {
+  if (typeof renderOpsCharts === 'function') renderOpsCharts();
+  if (typeof renderExpCharts === 'function') renderExpCharts();
+  if (typeof renderClinicCharts === 'function') renderClinicCharts();
+  if (typeof renderUniCharts === 'function') renderUniCharts();
 }
 
 // 시트 데이터 자동 로드
@@ -503,70 +542,12 @@ async function loadFromSheet() {
   try {
     const res = await fetch(API_URL);
     if (!res.ok) throw new Error('시트 로드 실패');
-    const data = await res.json();
-
-    // "2026-1월" → "1월" 변환 (curYear 기준)
-    const stripYear = (obj) => {
-      const result = {};
-      Object.keys(obj).forEach(key => {
-        const match = String(key).match(/^(\d+)-(.+)$/);
-        if (match && Number(match[1]) === curYear) {
-          result[match[2]] = obj[key];
-        }
-      });
-      return result;
-    };
-
-    // OPS 데이터 업데이트
-    if (data.ops) {
-      Object.keys(data.ops).forEach(k => {
-        if (OPS[k]) OPS[k] = { ...OPS[k], ...stripYear(data.ops[k]) };
-      });
-    }
-    // EXP 데이터 업데이트
-    if (data.exp) {
-      Object.keys(data.exp).forEach(k => {
-        if (EXP[k]) EXP[k] = { ...EXP[k], ...stripYear(data.exp[k]) };
-      });
-    }
-    // CLINIC 데이터 업데이트
-    if (data.clinic) {
-      Object.keys(data.clinic).forEach(k => {
-        if (CLINIC[k]) CLINIC[k] = { ...CLINIC[k], ...stripYear(data.clinic[k]) };
-      });
-    }
-    // UNI 데이터 업데이트
-    if (data.uni) {
-      Object.keys(data.uni).forEach(k => {
-        if (UNI[k]) UNI[k] = { ...UNI[k], ...stripYear(data.uni[k]) };
-      });
-    }
-
-    // 모든 월에 대해 파생값 계산
-    calculateAllDerivedValues();
-
+    RAW = await res.json();
     console.log('✅ 시트 데이터 로드 완료');
+    applyYear();
     goLatestMonth();
-    // 현재 월 다시 로드해서 최신 데이터 반영
-    if (typeof loadOps === 'function') loadOps(curMonth);
-    if (typeof loadClinic === 'function') loadClinic(curMonth);
-    if (typeof loadUni === 'function') loadUni(curMonth);
-    if (typeof loadExp === 'function') loadExp(curMonth);
-    // 차트 재렌더링 (여러 번 시도)
-    setTimeout(() => {
-      calculateAllDerivedValues();
-      if (typeof renderOpsCharts === 'function') renderOpsCharts();
-      if (typeof renderExpCharts === 'function') renderExpCharts();
-      if (typeof renderClinicCharts === 'function') renderClinicCharts();
-      if (typeof renderUniCharts === 'function') renderUniCharts();
-    }, 300);
-    setTimeout(() => {
-      calculateAllDerivedValues();
-      if (typeof renderOpsCharts === 'function') renderOpsCharts();
-      if (typeof renderExpCharts === 'function') renderExpCharts();
-      if (typeof renderClinicCharts === 'function') renderClinicCharts();
-      if (typeof renderUniCharts === 'function') renderUniCharts();
-    }, 1500);
+    setTimeout(renderAllCharts, 300);
+    setTimeout(renderAllCharts, 1500);
   } catch (e) {
     console.warn('시트 로드 실패, 로컬 데이터 사용:', e.message);
   }
@@ -610,6 +591,9 @@ const UNI = {
   introrate: {},  // 소개환자율 계산값
   score:  {},  // 종합점수
 };
+
+// 2026 기본(하드코딩) 데이터 스냅샷
+const DEFAULTS = [OPS, EXP, CLINIC, UNI].map(o => JSON.parse(JSON.stringify(o)));
 
 const KEYWORDS = {
   '1월': {
@@ -742,9 +726,15 @@ function selSection(el, s) {
 }
 
 function selMonth(el, m) {
+  const y = Number(el.dataset.year || curYear);
   document.querySelectorAll('.month-tab').forEach(b => b.classList.remove('on'));
   el.classList.add('on');
   curMonth = m;
+  if (y !== curYear) {
+    curYear = y;
+    applyYear();
+    renderAllCharts();
+  }
   loadOps(m);
   loadClinic(m);
   loadUni(m);
@@ -752,7 +742,7 @@ function selMonth(el, m) {
 }
 
 function loadOps(m) {
-  document.getElementById('ops-hero-month').textContent = m + ' 운영 품질 점수';
+  document.getElementById('ops-hero-month').textContent = curYear + '년 ' + m + ' 운영 품질 점수';
   const v = k => OPS[k][m] !== undefined ? OPS[k][m] : '';
   document.getElementById('in-workdays').value = v('workdays');
   document.getElementById('in-wait').value   = v('wait');
@@ -853,7 +843,7 @@ function opsCalc(silent) {
 }
 
 function loadClinic(m) {
-  document.getElementById('clinic-hero-month').textContent = m + ' 내과진료실 환자경험 점수';
+  document.getElementById('clinic-hero-month').textContent = curYear + '년 ' + m + ' 내과진료실 환자경험 점수';
   const w1 = CLINIC.wait60_t1[m], w2 = CLINIC.wait60_t2[m];
   const c1 = CLINIC.coop_t1[m], c2 = CLINIC.coop_t2[m];
   const reimp = CLINIC.reimp[m];
@@ -974,7 +964,7 @@ function clinicCalc() {
 }
 
 function loadUni(m) {
-  document.getElementById('uni-hero-month').textContent = m + ' 통합과진료실 점수';
+  document.getElementById('uni-hero-month').textContent = curYear + '년 ' + m + ' 통합과진료실 점수';
   const j = UNI.jaebun[m], s = UNI.sales[m], i = UNI.intro[m], n = UNI.newpt[m], r = UNI.remake[m];
   document.getElementById('in-jaebun').value = j !== undefined ? j : '';
   document.getElementById('in-sales').value = s !== undefined ? s : '';
@@ -1137,7 +1127,7 @@ function updateExpCards(intro,review,m) {
 }
 
 function renderKeywords(m) {
-  const el=document.getElementById('keyword-content'); const kw=KEYWORDS[m];
+  const el=document.getElementById('keyword-content'); const kw=KEYWORDS[curYear+'-'+m] || (curYear===2026 ? KEYWORDS[m] : undefined);
   if(!kw) {el.innerHTML='<div class="kw-nodata">해당 월 키워드 데이터가 없습니다</div>'; return;}
   Object.values(kwChartInstances).forEach(c=>c.destroy()); kwChartInstances={};
   const posTotal=kw.pos.reduce((s,i)=>s+i.count,0); const negTotal=kw.neg.reduce((s,i)=>s+i.count,0);
@@ -1220,10 +1210,10 @@ function renderClinicCharts() {
   const reimpMonths=Object.keys(CLINIC.reimp).filter(m=>CLINIC.reimp[m]!==null&&CLINIC.reimp[m]!==undefined);
   const coopMonths=Object.keys(CLINIC.coop).filter(m=>CLINIC.coop[m]!==null&&CLINIC.coop[m]!==undefined);
   const scoreMonths=Object.keys(CLINIC.score).filter(m=>CLINIC.score[m]!==null&&CLINIC.score[m]!==undefined);
-  if(scoreMonths.length>0) makeExpChart('chart-clinic-score',scoreMonths,scoreMonths.map(m=>CLINIC.score[m]),'#1a2744');
-  if(wait60Months.length>0) makeExpChart('chart-wait60',wait60Months,wait60Months.map(m=>CLINIC.wait60[m]),'#e09000');
-  if(reimpMonths.length>0) makeExpChart('chart-reimp',reimpMonths,reimpMonths.map(m=>CLINIC.reimp[m]),'#1a2744');
-  if(coopMonths.length>0) makeExpChart('chart-coop',coopMonths,coopMonths.map(m=>CLINIC.coop[m]),'#2a9d6a');
+  makeExpChart('chart-clinic-score',scoreMonths,scoreMonths.map(m=>CLINIC.score[m]),'#1a2744');
+  makeExpChart('chart-wait60',wait60Months,wait60Months.map(m=>CLINIC.wait60[m]),'#e09000');
+  makeExpChart('chart-reimp',reimpMonths,reimpMonths.map(m=>CLINIC.reimp[m]),'#1a2744');
+  makeExpChart('chart-coop',coopMonths,coopMonths.map(m=>CLINIC.coop[m]),'#2a9d6a');
 }
 
 function renderUniCharts() {
@@ -1232,11 +1222,11 @@ function renderUniCharts() {
   const introMonths=Object.keys(UNI.introrate).filter(m=>UNI.introrate[m]!==null&&UNI.introrate[m]!==undefined);
   const remakeMonths=Object.keys(UNI.remake).filter(m=>UNI.remake[m]!==null&&UNI.remake[m]!==undefined);
   const scoreMonths=Object.keys(UNI.score).filter(m=>UNI.score[m]!==null&&UNI.score[m]!==undefined);
-  if(scoreMonths.length>0) makeExpChart('chart-uni-score',scoreMonths,scoreMonths.map(m=>UNI.score[m]),'#1a2744');
-  if(jaebunMonths.length>0) makeExpChart('chart-jaebun',jaebunMonths,jaebunMonths.map(m=>UNI.jaebun[m]),'#1a2744');
-  if(salesMonths.length>0) makeExpChart('chart-sales',salesMonths,salesMonths.map(m=>UNI.sales[m]),'#2a9d6a');
-  if(introMonths.length>0) makeExpChart('chart-intro-uni',introMonths,introMonths.map(m=>UNI.introrate[m]),'#e09000');
-  if(remakeMonths.length>0) makeExpChart('chart-remake',remakeMonths,remakeMonths.map(m=>UNI.remake[m]),'#4a7fd4');
+  makeExpChart('chart-uni-score',scoreMonths,scoreMonths.map(m=>UNI.score[m]),'#1a2744');
+  makeExpChart('chart-jaebun',jaebunMonths,jaebunMonths.map(m=>UNI.jaebun[m]),'#1a2744');
+  makeExpChart('chart-sales',salesMonths,salesMonths.map(m=>UNI.sales[m]),'#2a9d6a');
+  makeExpChart('chart-intro-uni',introMonths,introMonths.map(m=>UNI.introrate[m]),'#e09000');
+  makeExpChart('chart-remake',remakeMonths,remakeMonths.map(m=>UNI.remake[m]),'#4a7fd4');
 }
 
 
@@ -1245,8 +1235,8 @@ function renderExpCharts() {
   const ORDER=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
   const im=ORDER.filter(m=>EXP.intro[m]!==undefined&&EXP.intro[m]!==null);
   const rm=ORDER.filter(m=>EXP.review[m]!==undefined&&EXP.review[m]!==null);
-  if(im.length) makeExpChart('chart-intro',im,im.map(m=>EXP.intro[m]),'#0ea5a0');
-  if(rm.length) makeExpChart('chart-exp-review',rm,rm.map(m=>EXP.review[m]),'#e8748a');
+  makeExpChart('chart-intro',im,im.map(m=>EXP.intro[m]),'#0ea5a0');
+  makeExpChart('chart-exp-review',rm,rm.map(m=>EXP.review[m]),'#e8748a');
 }
 
 // 고객지원실 그래프 - OPS 객체 기반 동적 렌더링
@@ -1273,13 +1263,13 @@ function renderOpsCharts() {
   const csMonths = sorted(OPS.cs);
   const dropMonths = sorted(OPS.drop);
 
-  if(scoreMonths.length>0) makeExpChart('chart-score',scoreMonths,scoreMonths.map(m=>OPS.score[m]),'#1a2744');
-  if(waitMonths.length>0) makeExpChart('chart-wait',waitMonths,waitMonths.map(m=>OPS.wait[m]),'#2a9d6a');
-  if(keepMonths.length>0) makeExpChart('chart-keep',keepMonths,keepMonths.map(m=>OPS.keep[m]),'#2a9d6a');
-  if(reviewMonths.length>0) makeExpChart('chart-review',reviewMonths,reviewMonths.map(m=>OPS.review[m]),'#4a7fd4');
-  if(compMonths.length>0) makeExpChart('chart-comp',compMonths,compMonths.map(m=>OPS.comp[m]),'#d94060');
-  if(csMonths.length>0) makeExpChart('chart-cs',csMonths,csMonths.map(m=>OPS.cs[m]),'#d94060');
-  if(dropMonths.length>0) makeExpChart('chart-drop',dropMonths,dropMonths.map(m=>OPS.drop[m]),'#e09000');
+  makeExpChart('chart-score',scoreMonths,scoreMonths.map(m=>OPS.score[m]),'#1a2744');
+  makeExpChart('chart-wait',waitMonths,waitMonths.map(m=>OPS.wait[m]),'#2a9d6a');
+  makeExpChart('chart-keep',keepMonths,keepMonths.map(m=>OPS.keep[m]),'#2a9d6a');
+  makeExpChart('chart-review',reviewMonths,reviewMonths.map(m=>OPS.review[m]),'#4a7fd4');
+  makeExpChart('chart-comp',compMonths,compMonths.map(m=>OPS.comp[m]),'#d94060');
+  makeExpChart('chart-cs',csMonths,csMonths.map(m=>OPS.cs[m]),'#d94060');
+  makeExpChart('chart-drop',dropMonths,dropMonths.map(m=>OPS.drop[m]),'#e09000');
 }
 </script>
 <div class="lock-modal" id="lock-modal">
